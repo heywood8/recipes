@@ -1,0 +1,64 @@
+---
+layout: default
+---
+<article class="recipe">
+  <a class="back" href="{{ '/' | relative_url }}">← Все рецепты</a>
+
+  <header class="recipe-head">
+    <h1>{{ page.title }}</h1>
+    {% if page.description %}<p class="lead">{{ page.description }}</p>{% endif %}
+    <ul class="meta">
+      {% if page.time %}<li>⏱ {% include minutes.html min=page.time %}</li>{% endif %}
+      <li>🍽 Порций: {{ page.servings | default: 1 }}</li>
+      {% for tag in page.tags %}<li><a class="tag-link" href="{{ '/' | relative_url }}?tag={{ tag | uri_escape }}">#{{ tag }}</a></li>{% endfor %}
+    </ul>
+    {% if page.image %}<img class="hero-img" src="{{ page.image | relative_url }}" alt="{{ page.title | escape }}">{% endif %}
+  </header>
+
+  <div class="recipe-grid">
+    <section class="panel ingredients" aria-labelledby="ing-title">
+      <div class="sec-head">
+        <h2 id="ing-title">Ингредиенты</h2>
+        <div class="stepper" role="group" aria-label="Количество порций">
+          <button type="button" data-servings-dec aria-label="Меньше порций">−</button>
+          <output data-servings>{{ page.servings | default: 1 }}</output>
+          <button type="button" data-servings-inc aria-label="Больше порций">+</button>
+        </div>
+      </div>
+      <p class="servings-line"><span data-servings-label>на {{ page.servings | default: 1 }} порц.</span> <button type="button" class="link" data-servings-reset hidden>как в рецепте</button></p>
+
+      <ul class="ing-list">
+        {%- for ing in page.ingredients %}
+        {%- if ing.section %}
+        <li class="ing-section">{{ ing.section }}</li>
+        {%- else %}
+        <li class="ing{% if ing.pantry %} have{% endif %}" data-i="{{ forloop.index0 }}" role="checkbox" aria-checked="{% if ing.pantry %}true{% else %}false{% endif %}" tabindex="0">
+          <span class="ing-qty">{{ ing.qty }} {{ ing.unit }}</span>
+          <span class="ing-name">{{ ing.name }}{% if ing.note %} <small>{{ ing.note }}</small>{% endif %}</span>
+        </li>
+        {%- endif %}
+        {%- endfor %}
+      </ul>
+      <p class="hint">Нажми на продукт, который уже есть дома: в покупки он не попадёт.</p>
+      <div class="actions">
+        <button type="button" class="btn primary" data-add-shop>🛒 В покупки</button>
+        <button type="button" class="btn" data-add-plan>📅 В план</button>
+      </div>
+    </section>
+
+    <section class="steps" aria-labelledby="steps-title">
+      <div class="sec-head">
+        <h2 id="steps-title">Приготовление</h2>
+        <label class="switch" data-wakelock hidden><input type="checkbox"> Не гасить экран</label>
+      </div>
+      <p class="hint">Нажми на шаг, чтобы отметить его сделанным.</p>
+      <div class="recipe-body">
+{{ content }}
+      </div>
+      {% if page.source %}<p class="source">Источник: <a href="{{ page.source }}" rel="noopener" target="_blank">{{ page.source_name | default: page.source }}</a></p>{% endif %}
+      <p class="edit"><a href="https://github.com/{{ site.github_repo }}/edit/{{ site.github_branch }}/{{ page.path }}" rel="noopener" target="_blank">✏️ Редактировать на GitHub</a></p>
+    </section>
+  </div>
+
+  <script type="application/json" id="recipe-data">{"slug":{{ page.slug | jsonify }},"title":{{ page.title | jsonify }},"servings":{{ page.servings | default: 1 | jsonify }},"url":{{ page.url | relative_url | jsonify }},"ingredients":{% if page.ingredients %}{{ page.ingredients | jsonify }}{% else %}[]{% endif %}}</script>
+</article>

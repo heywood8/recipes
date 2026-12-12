@@ -1,0 +1,10 @@
+---
+layout: null
+permalink: /recipes.json
+---
+{%- assign list = site.recipes | sort: "title" -%}
+[
+{%- for r in list %}
+  {"slug":{{ r.slug | jsonify }},"title":{{ r.title | jsonify }},"url":{{ r.url | relative_url | jsonify }},"servings":{{ r.servings | default: 1 | jsonify }},"time":{{ r.time | jsonify }},"tags":{{ r.tags | jsonify }},"ingredients":{% if r.ingredients %}{{ r.ingredients | jsonify }}{% else %}[]{% endif %}}{% unless forloop.last %},{% endunless %}
+{%- endfor %}
+]

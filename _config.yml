@@ -1,0 +1,30 @@
+title: Рецепты
+description: Личная книга рецептов с планом на неделю и списком покупок
+lang: ru
+url: https://heywood8.github.io
+baseurl: /recipes
+
+# куда форма «Добавить рецепт» и ссылки «Редактировать» отправляют правки
+github_repo: heywood8/recipes
+github_branch: main
+
+collections:
+  recipes:
+    output: true
+    permalink: /r/:name/
+
+defaults:
+  - scope:
+      path: ""
+      type: recipes
+    values:
+      layout: recipe
+      page_id: recipe
+      nav: home
+
+exclude:
+  - README.md
+  - Gemfile
+  - Gemfile.lock
+  - vendor
+  - .jekyll-cache

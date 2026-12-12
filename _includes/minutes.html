@@ -1,0 +1,4 @@
+{%- assign t = include.min | plus: 0 -%}
+{%- assign h = t | divided_by: 60 -%}
+{%- assign m = t | modulo: 60 -%}
+{%- if h > 0 -%}{{ h }} ч{%- if m > 0 %} {{ m }} мин{%- endif -%}{%- else -%}{{ m }} мин{%- endif -%}

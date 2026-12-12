@@ -1,0 +1,38 @@
+---
+layout: default
+page_id: home
+nav: home
+---
+<div class="home-head">
+  <h1>Рецепты</h1>
+  <a class="btn small" href="{{ '/add/' | relative_url }}">➕ Новый рецепт</a>
+</div>
+
+<div id="today" class="panel today-box" hidden></div>
+
+{% assign recipes = site.recipes | sort: "title" %}
+{% if recipes.size == 0 %}
+<p class="muted">Пока пусто. <a href="{{ '/add/' | relative_url }}">Добавь первый рецепт</a>.</p>
+{% else %}
+<input id="q" class="search" type="search" placeholder="Поиск по названию или продукту" autocomplete="off" aria-label="Поиск">
+<div id="tags" class="chips"></div>
+
+<ul class="cards">
+  {%- for r in recipes %}
+  <li class="card" data-search="{{ r.title | escape }} {{ r.description | escape }} {% for i in r.ingredients %}{{ i.name | escape }} {% endfor %}{{ r.tags | join: ' ' | escape }}" data-tags="{{ r.tags | join: '|' | escape }}">
+    <a href="{{ r.url | relative_url }}">
+      <div class="card-img">{% if r.image %}<img src="{{ r.image | relative_url }}" alt="" loading="lazy">{% else %}<span aria-hidden="true">{{ r.emoji | default: '🍲' }}</span>{% endif %}</div>
+      <div class="card-body">
+        <h2>{{ r.title }}</h2>
+        {% if r.description %}<p>{{ r.description }}</p>{% endif %}
+        <ul class="meta">
+          {% if r.time %}<li>⏱ {% include minutes.html min=r.time %}</li>{% endif %}
+          <li>🍽 {{ r.servings | default: 1 }} порц.</li>
+        </ul>
+      </div>
+    </a>
+  </li>
+  {%- endfor %}
+</ul>
+<p id="empty" class="muted" hidden>Ничего не нашлось.</p>
+{% endif %}

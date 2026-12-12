@@ -1,0 +1,36 @@
+---
+layout: default
+title: Список покупок
+page_id: shop
+nav: shop
+permalink: /shopping/
+---
+<div class="narrow">
+  <div class="home-head">
+    <h1>Покупки</h1>
+    <span id="shop-count" class="muted"></span>
+  </div>
+
+  <form id="shop-add" class="add-row" autocomplete="off">
+    <input id="shop-input" type="text" placeholder="Например: 1 л молока" aria-label="Что купить">
+    <button class="btn primary" type="submit">Добавить</button>
+  </form>
+
+  <p id="shop-empty" class="muted" hidden>Список пуст. Добавляй продукты со страницы рецепта или кнопкой «Продукты на неделю в покупки» в <a href="{{ '/plan/' | relative_url }}">плане</a>.</p>
+
+  <ul id="shop-list" class="shop-list"></ul>
+
+  <div id="shop-done-wrap" hidden>
+    <h2 class="sub">Куплено</h2>
+    <ul id="shop-done" class="shop-list"></ul>
+  </div>
+
+  <div id="shop-actions" class="toolbar" hidden>
+    <button type="button" class="btn" id="shop-share">Отправить текстом</button>
+    <button type="button" class="btn" id="shop-link">Ссылка на список</button>
+    <button type="button" class="btn ghost" id="shop-clear-done">Убрать купленное</button>
+    <button type="button" class="btn ghost danger" id="shop-clear">Очистить всё</button>
+  </div>
+  <p class="hint">Список хранится в этом браузере. «Ссылка на список» переносит его на другое устройство, «Отправить текстом» удобно для мессенджера.</p>
+  <noscript><p>Для списка покупок нужен JavaScript.</p></noscript>
+</div>
