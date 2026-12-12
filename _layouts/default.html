@@ -5,8 +5,12 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>{% if page.title %}{{ page.title }} · {% endif %}{{ site.title }}</title>
   <meta name="description" content="{{ page.description | default: site.description | escape }}">
-  <meta name="theme-color" content="#2e6a42">
+  <meta name="theme-color" content="#F1ECDE" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#1c1a16" media="(prefers-color-scheme: dark)">
   <link rel="icon" href="{{ '/assets/icon.svg' | relative_url }}" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Source+Serif+4:ital,opsz,wght@0,8..60,400..700;1,8..60,400..600&family=Golos+Text:wght@400..600&display=swap">
   {%- assign v = site.time | date: '%s' %}
   <link rel="stylesheet" href="{{ '/assets/site.css' | relative_url }}?v={{ v }}">
   <script>window.SITE = { base: {{ site.baseurl | jsonify }}, repo: {{ site.github_repo | jsonify }}, branch: {{ site.github_branch | jsonify }} };</script>
@@ -14,12 +18,12 @@
 </head>
 <body data-page="{{ page.page_id | default: 'page' }}">
   <header class="topbar">
-    <a class="brand" href="{{ '/' | relative_url }}">🥣 {{ site.title }}</a>
+    <a class="brand" href="{{ '/' | relative_url }}">{{ site.title }}</a>
     <nav class="nav" aria-label="Разделы">
-      <a href="{{ '/' | relative_url }}"{% if page.nav == 'home' %} aria-current="page"{% endif %}><span class="ico" aria-hidden="true">📖</span>Рецепты</a>
-      <a href="{{ '/plan/' | relative_url }}"{% if page.nav == 'plan' %} aria-current="page"{% endif %}><span class="ico" aria-hidden="true">📅</span>План</a>
-      <a href="{{ '/shopping/' | relative_url }}"{% if page.nav == 'shop' %} aria-current="page"{% endif %}><span class="ico" aria-hidden="true">🛒</span>Покупки<span class="badge" data-badge hidden></span></a>
-      <a href="{{ '/add/' | relative_url }}"{% if page.nav == 'add' %} aria-current="page"{% endif %}><span class="ico" aria-hidden="true">➕</span>Добавить</a>
+      <a href="{{ '/' | relative_url }}"{% if page.nav == 'home' %} aria-current="page"{% endif %}>Рецепты</a>
+      <a href="{{ '/plan/' | relative_url }}"{% if page.nav == 'plan' %} aria-current="page"{% endif %}>План</a>
+      <a href="{{ '/shopping/' | relative_url }}"{% if page.nav == 'shop' %} aria-current="page"{% endif %}>Покупки<span class="badge" data-badge hidden></span></a>
+      <a href="{{ '/add/' | relative_url }}"{% if page.nav == 'add' %} aria-current="page"{% endif %}>Добавить</a>
     </nav>
   </header>
   <main class="wrap">

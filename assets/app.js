@@ -210,9 +210,20 @@
       .map(([ing]) => ({ name: ing.name, unit: ing.unit, qty: ing.qty == null ? null : Number(ing.qty) * k, from: recipe.title }));
   }
 
+  let badgeCount = null;
   function updateBadge() {
     const n = Shop.all().filter(x => !x.done).length;
-    $$('[data-badge]').forEach(b => { b.textContent = n; b.hidden = !n; });
+    const grew = badgeCount != null && n > badgeCount;
+    badgeCount = n;
+    $$('[data-badge]').forEach(b => {
+      b.textContent = n;
+      b.hidden = !n;
+      if (grew) {
+        b.classList.remove('bump');
+        void b.offsetWidth; // перезапуск анимации
+        b.classList.add('bump');
+      }
+    });
   }
 
   // ---------------------------------------------------------------- диалог «в план»
@@ -255,7 +266,7 @@
       field('Приём пищи', mealSel),
       field('Порций', srv),
       el('div', { class: 'dlg-actions' },
-        el('button', { type: 'submit', value: 'cancel', formnovalidate: true, class: 'btn ghost' }, 'Отмена'),
+        el('button', { type: 'submit', value: 'cancel', formnovalidate: true, class: 'btn quiet' }, 'Отмена'),
         el('button', { type: 'submit', value: 'ok', class: 'btn primary' }, 'Добавить')));
     dialog.replaceChildren(form);
     dialog.returnValue = '';
@@ -278,7 +289,7 @@
 
   // ---------------------------------------------------------------- главная
   function pageHome() {
-    const cards = $$('.card[data-search]');
+    const cards = $$('[data-search]');
     const q = $('#q');
     const chips = $('#tags');
     const empty = $('#empty');
@@ -323,12 +334,13 @@
       getRecipes().then(recipes => {
         const bySlug = Object.fromEntries(recipes.map(r => [r.slug, r]));
         box.replaceChildren(
-          el('h2', { text: 'Сегодня в плане' }),
+          el('h2', { text: 'Сегодня по плану' }),
           el('ul', {}, entries.map(e => {
             const r = bySlug[e.slug];
-            return el('li', {}, el('span', { class: 'meal' }, e.meal), ' ',
-              r ? el('a', { href: `${r.url}?s=${e.servings}`, text: r.title }) : e.title,
-              el('span', { class: 'muted', text: ` · ${e.servings} порц.` }));
+            return el('li', {},
+              el('span', { class: 'meal', text: e.meal }),
+              r ? el('a', { href: `${r.url}?s=${e.servings}`, text: r.title }) : el('span', { class: 'missing', text: e.title }),
+              el('span', { class: 'label', text: `${e.servings} порц.` }));
           })));
         box.hidden = false;
       });
@@ -458,10 +470,10 @@
       $('#week').replaceChildren(...weekDates().map((d, i) => {
         const key = isoDate(d);
         const entries = (plan[key] || []).slice().sort(byMeal);
-        return el('section', { class: 'day' + (key === t ? ' today' : '') + (key < t ? ' past' : '') },
-          el('header', { class: 'day-head' },
-            el('strong', { text: key === t ? `${DAYS_FULL[i]} · сегодня` : DAYS_FULL[i] }),
-            el('span', { text: `${d.getDate()} ${MONTHS[d.getMonth()]}` })),
+        return el('li', { class: 'day' + (key === t ? ' today' : '') + (key < t ? ' past' : '') },
+          el('div', { class: 'day-head' },
+            el('span', { class: 'day-name', text: DAYS_FULL[i] }),
+            el('span', { class: 'label', text: `${d.getDate()} ${MONTHS[d.getMonth()]}${key === t ? ' · сегодня' : ''}` })),
           entries.length
             ? el('ul', { class: 'day-list' }, entries.map(e => {
               const r = bySlug[e.slug];
@@ -476,9 +488,9 @@
                   onclick: () => { Plan.remove(key, e.id); render(); },
                 }, '×'));
             }))
-            : el('p', { class: 'muted day-empty', text: 'Ничего не запланировано' }),
+            : el('p', { class: 'day-empty', text: 'Ничего не запланировано' }),
           el('button', {
-            type: 'button', class: 'btn ghost small',
+            type: 'button', class: 'btn quiet small', 'aria-label': `Добавить блюдо: ${DAYS_FULL[i].toLowerCase()}, ${d.getDate()} ${MONTHS[d.getMonth()]}`,
             onclick: async () => {
               if (!recipes.length) return toast('Сначала добавь рецепты');
               const res = await planDialog({ recipes, date: d });
@@ -486,7 +498,7 @@
               Plan.add(key, { slug: res.slug, title: res.title, servings: res.servings, meal: res.meal });
               render();
             },
-          }, '+ Добавить'));
+          }, 'Добавить'));
       }));
     }
 
@@ -568,7 +580,7 @@
       const id = `item-${item.id}`;
       const amount = fmtAmount(item.qty, item.unit);
       return el('li', { class: 'shop-item' + (item.done ? ' done' : '') },
-        el('input', { type: 'checkbox', id, checked: !!item.done, onchange: () => update(item.id, x => { x.done = !x.done; }) }),
+        el('input', { type: 'checkbox', class: 'check', id, checked: !!item.done, onchange: () => update(item.id, x => { x.done = !x.done; }) }),
         el('label', { for: id },
           el('span', { class: 'shop-name', text: item.name }),
           amount && el('span', { class: 'shop-qty', text: amount }),
@@ -588,7 +600,7 @@
       $('#shop-done-wrap').hidden = !done.length;
       $('#shop-empty').hidden = items.length > 0;
       $('#shop-actions').hidden = !items.length;
-      $('#shop-count').textContent = todo.length ? `осталось ${todo.length}` : items.length ? 'всё куплено 🎉' : '';
+      $('#shop-count').textContent = todo.length ? `осталось ${todo.length}` : items.length ? 'всё куплено' : '';
     }
 
     $('#shop-add').addEventListener('submit', e => {
@@ -733,12 +745,11 @@
   const slugify = s => norm(s).split('').map(c => (c in TRANSLIT ? TRANSLIT[c] : c)).join('')
     .replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 60).replace(/-+$/, '');
   const yq = s => `"${String(s).replace(/\\/g, '\\\\').replace(/"/g, '\\"')}"`;
-  const FIELDS = ['title', 'servings', 'time', 'description', 'tags', 'emoji', 'ingredients', 'steps', 'notes', 'source', 'source_name', 'slug'];
+  const FIELDS = ['title', 'servings', 'time', 'description', 'tags', 'ingredients', 'steps', 'notes', 'source', 'source_name', 'slug'];
 
   function toMarkdown(d, ings) {
     const L = ['---', `title: ${yq(d.title.trim() || 'Без названия')}`];
     if (d.description.trim()) L.push(`description: ${yq(d.description.trim())}`);
-    if (d.emoji.trim()) L.push(`emoji: ${yq(d.emoji.trim())}`);
     L.push(`servings: ${Math.min(99, Math.max(1, parseInt(d.servings, 10) || 1))}`);
     const time = parseInt(d.time, 10);
     if (time > 0) L.push(`time: ${time}`);

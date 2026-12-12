@@ -5,23 +5,25 @@ page_id: plan
 nav: plan
 permalink: /plan/
 ---
-<h1>План на неделю</h1>
+<header class="page-head">
+  <h1 class="display">План на неделю</h1>
+</header>
 
 <div class="week-nav">
   <button type="button" class="btn icon" id="prev" aria-label="Предыдущая неделя">‹</button>
   <div class="week-title">
-    <strong id="week-title">…</strong>
+    <strong id="week-title" aria-live="polite">…</strong>
     <button type="button" class="link" id="this-week" hidden>к текущей неделе</button>
   </div>
   <button type="button" class="btn icon" id="next" aria-label="Следующая неделя">›</button>
 </div>
 
-<div id="week" class="week"></div>
+<ol id="week" class="week"></ol>
 
 <div class="toolbar">
-  <button type="button" class="btn primary" id="week-shop">🛒 Продукты на неделю в покупки</button>
+  <button type="button" class="btn primary" id="week-shop">Продукты на неделю в покупки</button>
   <button type="button" class="btn" id="week-share">Поделиться</button>
-  <button type="button" class="btn ghost danger" id="week-clear">Очистить неделю</button>
+  <button type="button" class="btn quiet danger" id="week-clear">Очистить неделю</button>
 </div>
-<p class="hint">План хранится в этом браузере. Чтобы перенести его на телефон или отправить домашним, нажми «Поделиться» и открой ссылку на другом устройстве.</p>
-<noscript><p>Для плана нужен JavaScript.</p></noscript>
+<p class="hint">План хранится в этом браузере. Чтобы открыть его на другом устройстве или отправить домашним, нажми «Поделиться».</p>
+<noscript><p class="lead">Для плана нужен JavaScript.</p></noscript>

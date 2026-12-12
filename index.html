@@ -3,36 +3,37 @@ layout: default
 page_id: home
 nav: home
 ---
-<div class="home-head">
-  <h1>Рецепты</h1>
-  <a class="btn small" href="{{ '/add/' | relative_url }}">➕ Новый рецепт</a>
-</div>
+<header class="page-head">
+  <h1 class="display">Рецепты</h1>
+  <a class="btn small" href="{{ '/add/' | relative_url }}">Новый рецепт</a>
+</header>
 
-<div id="today" class="panel today-box" hidden></div>
+<section id="today" class="today" hidden aria-label="Сегодня по плану"></section>
 
 {% assign recipes = site.recipes | sort: "title" %}
 {% if recipes.size == 0 %}
-<p class="muted">Пока пусто. <a href="{{ '/add/' | relative_url }}">Добавь первый рецепт</a>.</p>
+<p class="lead">Пока пусто. <a href="{{ '/add/' | relative_url }}">Добавь первый рецепт</a>.</p>
 {% else %}
-<input id="q" class="search" type="search" placeholder="Поиск по названию или продукту" autocomplete="off" aria-label="Поиск">
-<div id="tags" class="chips"></div>
+<div class="filters">
+  <input id="q" class="search" type="search" placeholder="Название или продукт" autocomplete="off" aria-label="Поиск по рецептам">
+  <div id="tags" class="chips" role="group" aria-label="Разделы"></div>
+</div>
 
-<ul class="cards">
+<ol class="toc">
   {%- for r in recipes %}
-  <li class="card" data-search="{{ r.title | escape }} {{ r.description | escape }} {% for i in r.ingredients %}{{ i.name | escape }} {% endfor %}{{ r.tags | join: ' ' | escape }}" data-tags="{{ r.tags | join: '|' | escape }}">
-    <a href="{{ r.url | relative_url }}">
-      <div class="card-img">{% if r.image %}<img src="{{ r.image | relative_url }}" alt="" loading="lazy">{% else %}<span aria-hidden="true">{{ r.emoji | default: '🍲' }}</span>{% endif %}</div>
-      <div class="card-body">
-        <h2>{{ r.title }}</h2>
-        {% if r.description %}<p>{{ r.description }}</p>{% endif %}
-        <ul class="meta">
-          {% if r.time %}<li>⏱ {% include minutes.html min=r.time %}</li>{% endif %}
-          <li>🍽 {{ r.servings | default: 1 }} порц.</li>
-        </ul>
-      </div>
+  <li class="toc-item" data-search="{{ r.title | escape }} {{ r.description | escape }} {% for i in r.ingredients %}{{ i.name | escape }} {% endfor %}{{ r.tags | join: ' ' | escape }}" data-tags="{{ r.tags | join: '|' | escape }}">
+    <a class="toc-entry{% if r.image %} has-img{% endif %}" href="{{ r.url | relative_url }}">
+      <span class="toc-line">
+        <span class="toc-title">{{ r.title }}</span>
+        <span class="toc-leader" aria-hidden="true"></span>
+        {% if r.time %}<span class="toc-time">{% include minutes.html min=r.time %}</span>{% endif %}
+      </span>
+      {% if r.description %}<span class="toc-desc">{{ r.description }}</span>{% endif %}
+      <span class="toc-meta">{% if r.tags %}{{ r.tags | join: ', ' }} · {% endif %}{{ r.servings | default: 1 }} порц.</span>
+      {% if r.image %}<img src="{{ r.image | relative_url }}" alt="" loading="lazy">{% endif %}
     </a>
   </li>
   {%- endfor %}
-</ul>
-<p id="empty" class="muted" hidden>Ничего не нашлось.</p>
+</ol>
+<p id="empty" class="lead" hidden>Ничего не нашлось.</p>
 {% endif %}

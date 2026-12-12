@@ -2,26 +2,26 @@
 layout: default
 ---
 <article class="recipe">
-  <a class="back" href="{{ '/' | relative_url }}">← Все рецепты</a>
+  <nav class="crumbs" aria-label="Навигация"><a href="{{ '/' | relative_url }}">← Все рецепты</a></nav>
 
   <header class="recipe-head">
-    <h1>{{ page.title }}</h1>
+    <h1 class="display">{{ page.title }}</h1>
     {% if page.description %}<p class="lead">{{ page.description }}</p>{% endif %}
-    <ul class="meta">
-      {% if page.time %}<li>⏱ {% include minutes.html min=page.time %}</li>{% endif %}
-      <li>🍽 Порций: {{ page.servings | default: 1 }}</li>
-      {% for tag in page.tags %}<li><a class="tag-link" href="{{ '/' | relative_url }}?tag={{ tag | uri_escape }}">#{{ tag }}</a></li>{% endfor %}
-    </ul>
+    <dl class="facts">
+      {% if page.time %}<div><dt>Время</dt><dd>{% include minutes.html min=page.time %}</dd></div>{% endif %}
+      <div><dt>Порций</dt><dd>{{ page.servings | default: 1 }}</dd></div>
+      {% if page.tags %}<div><dt>Разделы</dt><dd>{% for tag in page.tags %}<a href="{{ '/' | relative_url }}?tag={{ tag | uri_escape }}">{{ tag }}</a>{% unless forloop.last %}, {% endunless %}{% endfor %}</dd></div>{% endif %}
+    </dl>
     {% if page.image %}<img class="hero-img" src="{{ page.image | relative_url }}" alt="{{ page.title | escape }}">{% endif %}
   </header>
 
   <div class="recipe-grid">
-    <section class="panel ingredients" aria-labelledby="ing-title">
+    <section class="ingredients" aria-labelledby="ing-title">
       <div class="sec-head">
         <h2 id="ing-title">Ингредиенты</h2>
         <div class="stepper" role="group" aria-label="Количество порций">
           <button type="button" data-servings-dec aria-label="Меньше порций">−</button>
-          <output data-servings>{{ page.servings | default: 1 }}</output>
+          <output data-servings aria-live="polite">{{ page.servings | default: 1 }}</output>
           <button type="button" data-servings-inc aria-label="Больше порций">+</button>
         </div>
       </div>
@@ -39,24 +39,25 @@ layout: default
         {%- endif %}
         {%- endfor %}
       </ul>
-      <p class="hint">Нажми на продукт, который уже есть дома: в покупки он не попадёт.</p>
+      <p class="hint">Отметь то, что уже есть дома: в покупки оно не попадёт.</p>
       <div class="actions">
-        <button type="button" class="btn primary" data-add-shop>🛒 В покупки</button>
-        <button type="button" class="btn" data-add-plan>📅 В план</button>
+        <button type="button" class="btn primary" data-add-shop>В покупки</button>
+        <button type="button" class="btn" data-add-plan>В план</button>
       </div>
     </section>
 
-    <section class="steps" aria-labelledby="steps-title">
+    <section class="method" aria-labelledby="steps-title">
       <div class="sec-head">
         <h2 id="steps-title">Приготовление</h2>
-        <label class="switch" data-wakelock hidden><input type="checkbox"> Не гасить экран</label>
+        <label class="switch" data-wakelock hidden><input type="checkbox" class="check"> Не гасить экран</label>
       </div>
-      <p class="hint">Нажми на шаг, чтобы отметить его сделанным.</p>
       <div class="recipe-body">
 {{ content }}
       </div>
-      {% if page.source %}<p class="source">Источник: <a href="{{ page.source }}" rel="noopener" target="_blank">{{ page.source_name | default: page.source }}</a></p>{% endif %}
-      <p class="edit"><a href="https://github.com/{{ site.github_repo }}/edit/{{ site.github_branch }}/{{ page.path }}" rel="noopener" target="_blank">✏️ Редактировать на GitHub</a></p>
+      <footer class="colophon">
+        {% if page.source %}<p>Источник: <a href="{{ page.source }}" rel="noopener" target="_blank">{{ page.source_name | default: page.source }}</a></p>{% endif %}
+        <p><a href="https://github.com/{{ site.github_repo }}/edit/{{ site.github_branch }}/{{ page.path }}" rel="noopener" target="_blank">Редактировать на GitHub</a></p>
+      </footer>
     </section>
   </div>
 

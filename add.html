@@ -5,11 +5,13 @@ page_id: add
 nav: add
 permalink: /add/
 ---
-<h1>Новый рецепт</h1>
-<p class="lead">Заполни форму, справа соберётся файл рецепта. «Опубликовать через GitHub» откроет GitHub с готовым файлом: останется нажать <b>Commit changes</b>, через пару минут рецепт появится на сайте. Черновик сохраняется в браузере.</p>
+<header class="page-head">
+  <h1 class="display">Новый рецепт</h1>
+</header>
+<p class="lead">Заполни форму, рядом соберётся файл рецепта. «Опубликовать через GitHub» откроет его готовым: останется нажать Commit changes, через пару минут рецепт появится в книге. Черновик сохраняется в браузере.</p>
 
 <div class="add-layout">
-  <form id="add-form" class="panel form-grid" autocomplete="off" novalidate>
+  <form id="add-form" class="form-grid" autocomplete="off" novalidate>
     <label class="field full">Название
       <input type="text" name="title" required placeholder="Постные щи">
     </label>
@@ -20,24 +22,21 @@ permalink: /add/
       <input type="number" name="time" min="0" inputmode="numeric" placeholder="60">
     </label>
     <label class="field full">Коротко о блюде
-      <input type="text" name="description" placeholder="Одна строка для карточки">
+      <input type="text" name="description" placeholder="Одна строка для оглавления">
     </label>
-    <label class="field">Теги <small>через запятую</small>
+    <label class="field full">Разделы <small>через запятую</small>
       <input type="text" name="tags" placeholder="супы, постное">
     </label>
-    <label class="field">Эмодзи для карточки
-      <input type="text" name="emoji" placeholder="🍲">
-    </label>
     <label class="field full">Ингредиенты
-      <small>По одному в строке: «500 г капусты», «Морковь — 2 шт», «Соль — по вкусу». Строка, которая начинается с #, станет подзаголовком.</small>
-      <textarea name="ingredients" rows="8" placeholder="400 г капусты белокочанной&#10;Картофель — 3 шт&#10;Соль — по вкусу"></textarea>
+      <small>По одному в строке: «500 г капусты», «Морковь — 2 шт», «Соль — по вкусу». Строка с # в начале станет подзаголовком.</small>
+      <textarea name="ingredients" rows="8" placeholder="500 г квашеной капусты&#10;Морковь — 100 г&#10;Соль — по вкусу"></textarea>
     </label>
     <div class="full">
-      <p class="hint" id="ing-hint" hidden>Как сайт понял ингредиенты:</p>
+      <p class="label" id="ing-hint" hidden>Как сайт понял ингредиенты</p>
       <ul id="ing-preview" class="ing-preview"></ul>
     </div>
     <label class="field full">Шаги <small>каждый шаг с новой строки</small>
-      <textarea name="steps" rows="8" placeholder="Нарежьте картофель брусочками.&#10;Залейте водой и варите 10 минут."></textarea>
+      <textarea name="steps" rows="8" placeholder="Вскипятите воду.&#10;Отожмите и порубите капусту."></textarea>
     </label>
     <label class="field full">Заметки <small>необязательно, можно markdown</small>
       <textarea name="notes" rows="3"></textarea>
@@ -53,8 +52,8 @@ permalink: /add/
     </label>
   </form>
 
-  <aside class="panel md-panel">
-    <h2>Файл рецепта</h2>
+  <aside class="md-panel" aria-labelledby="md-title">
+    <h2 id="md-title">Файл рецепта</h2>
     <p id="slug-warn" class="warn" hidden>Рецепт с таким адресом уже есть. Поменяй адрес, иначе GitHub не даст создать файл.</p>
     <div class="actions">
       <button type="button" class="btn primary" id="md-github">Опубликовать через GitHub</button>
@@ -62,6 +61,6 @@ permalink: /add/
       <button type="button" class="btn" id="md-download">Скачать .md</button>
     </div>
     <textarea id="md-out" class="md-out" readonly spellcheck="false" aria-label="Готовый файл рецепта"></textarea>
-    <p><button type="button" class="link" id="md-reset">Очистить форму</button></p>
+    <p class="hint"><button type="button" class="link" id="md-reset">Очистить форму</button></p>
   </aside>
 </div>
