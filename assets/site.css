@@ -212,10 +212,11 @@ dialog.dlg h3 { font-style: italic; font-size: 1.6rem; }
 /* ---------------------------------------------------------------- главная: оглавление */
 .page-head { display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: var(--s3) var(--s4); margin-bottom: var(--s5); }
 
-.today { margin-bottom: var(--s5); padding: var(--s4); background: var(--surface); }
-.today h2 { margin-bottom: var(--s2); font-style: italic; font-size: 1.35rem; }
-.today ul { margin: 0; padding: 0; list-style: none; }
-.today li { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 var(--s3); padding: var(--s1) 0; }
+.today-box { margin-bottom: var(--s5); padding: var(--s4); background: var(--surface); }
+.today-box h2 { margin-bottom: var(--s2); font-style: italic; font-size: 1.35rem; }
+.today-box ul { margin: 0; padding: 0; list-style: none; }
+.today-box li { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 var(--s3); padding: var(--s1) 0; }
+.today-box .meal { width: auto; }
 
 .filters { display: grid; gap: var(--s3); margin-bottom: var(--s4); }
 .search { font-size: 1.25rem; border-bottom-color: var(--ink-2); }

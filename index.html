@@ -4,11 +4,11 @@ page_id: home
 nav: home
 ---
 <header class="page-head">
-  <h1 class="display">Рецепты</h1>
+  <h1 class="display">Оглавление</h1>
   <a class="btn small" href="{{ '/add/' | relative_url }}">Новый рецепт</a>
 </header>
 
-<section id="today" class="today" hidden aria-label="Сегодня по плану"></section>
+<section id="today" class="today-box" hidden aria-label="Сегодня по плану"></section>
 
 {% assign recipes = site.recipes | sort: "title" %}
 {% if recipes.size == 0 %}
