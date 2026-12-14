@@ -4,7 +4,7 @@
   'use strict';
 
   const SITE = window.SITE || { base: '', repo: '', branch: 'main' };
-  const KEYS = { shop: 'recipes.shopping.v1', plan: 'recipes.plan.v1', draft: 'recipes.draft.v1' };
+  const KEYS = { shop: 'recipes.shopping.v1', plan: 'recipes.plan.v1', draft: 'recipes.draft.v1', timers: 'recipes.timers.v1' };
   const MEALS = ['Завтрак', 'Обед', 'Ужин', 'Перекус'];
   const DAYS = ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Вс'];
   const DAYS_FULL = ['Понедельник', 'Вторник', 'Среда', 'Четверг', 'Пятница', 'Суббота', 'Воскресенье'];
@@ -401,9 +401,32 @@
       toast(`В плане: ${fmtDay(parseIso(res.date))}, ${res.meal.toLowerCase()}`);
     });
 
-    for (const li of $$('.recipe-body > ol > li')) {
-      li.addEventListener('click', e => { if (!e.target.closest('a')) li.classList.toggle('done'); });
+    let chips = 0;
+    $$('.recipe-body > ol > li').forEach((li, i) => {
+      li.id = `step-${i + 1}`;
+      li.dataset.step = i + 1;
+      chips += linkifyTimers(li, { slug: recipe.slug, step: i + 1 });
+      li.addEventListener('click', e => { if (!e.target.closest('a, button')) li.classList.toggle('done'); });
+    });
+    const timerHint = $('[data-timer-hint]');
+    if (timerHint) timerHint.hidden = !chips;
+    const body = $('.recipe-body');
+    if (body) {
+      body.addEventListener('click', e => {
+        const chip = e.target.closest('[data-timer]');
+        if (!chip) return;
+        const id = chip.dataset.timer;
+        const t = Timers.all().find(x => x.id === id);
+        if (!t) {
+          Timer.start({
+            id, seconds: Number(chip.dataset.seconds), label: chip.dataset.label,
+            step: Number(chip.closest('li').dataset.step), recipe: recipe.title, url: recipe.url,
+          });
+        } else if (t.done) Timers.remove(id);
+        else Timer.toggle(id);
+      });
     }
+    timerTick();
 
     const wl = $('[data-wakelock]');
     if (wl && 'wakeLock' in navigator) {
@@ -885,10 +908,307 @@
     update();
   }
 
+  // ---------------------------------------------------------------- таймеры
+  // Время в тексте шага («варите 20–30 минут») становится кнопкой-таймером; у диапазона берётся нижняя граница.
+  // Таймер хранится как момент окончания, поэтому переживает перезагрузку и переходы между страницами.
+  const DUR_RE = new RegExp(
+    '(^|[^0-9a-zа-яё])(' +
+      '(\\d+)\\s*(?:часов|часа|час|ч)\\s*(\\d+)\\s*(?:минуты|минуту|минут|мин)' +
+      '|(\\d+(?:[.,]\\d+)?)(?:\\s*[–—-]\\s*\\d+(?:[.,]\\d+)?)?\\s*(часов|часа|час|ч|минуты|минуту|минут|мин|секунды|секунду|секунд|сек)' +
+      '|полчаса|полтора\\s+часа' +
+    ')(?![0-9a-zа-яё])', 'gi');
+
+  function durationOf(m) {
+    const whole = m[2].toLowerCase();
+    if (whole.startsWith('полчаса')) return 1800;
+    if (whole.startsWith('полтора')) return 5400;
+    if (m[3]) return Number(m[3]) * 3600 + Number(m[4]) * 60;
+    const n = parseFloat(m[5].replace(',', '.'));
+    const u = m[6].toLowerCase();
+    return Math.round(n * (u.startsWith('ч') ? 3600 : u.startsWith('с') ? 1 : 60));
+  }
+
+  function linkifyTimers(root, ctx) {
+    const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+    const nodes = [];
+    while (walker.nextNode()) nodes.push(walker.currentNode);
+    let n = 0;
+    for (const node of nodes) {
+      if (node.parentElement && node.parentElement.closest('a, button')) continue;
+      const text = node.nodeValue;
+      const frag = document.createDocumentFragment();
+      let last = 0;
+      let m;
+      DUR_RE.lastIndex = 0;
+      while ((m = DUR_RE.exec(text))) {
+        const at = m.index + m[1].length;
+        const raw = m[2];
+        const secs = durationOf(m);
+        // «за 5 минут до готовности» обозначает момент приготовления, такой интервал пропускаем
+        if (/(^|\s)за\s*$/i.test(text.slice(0, at)) || !(secs >= 5 && secs <= 86400)) continue;
+        frag.append(text.slice(last, at), el('button', {
+          type: 'button', class: 'timer-chip', 'data-timer': `${ctx.slug}#${ctx.step}.${n}`,
+          'data-seconds': secs, 'data-label': raw, 'aria-label': `Запустить таймер: ${raw}`,
+        }, el('span', { class: 'tc-label', text: raw }), el('span', { class: 'tc-left' })));
+        n++;
+        last = at + raw.length;
+      }
+      if (!last) continue;
+      frag.append(text.slice(last));
+      node.replaceWith(frag);
+    }
+    return n;
+  }
+
+  const Timers = {
+    all: () => load(KEYS.timers, []).filter(t => t && t.id),
+    set: list => localStorage.setItem(KEYS.timers, JSON.stringify(list)),
+    update(id, fn) {
+      const list = Timers.all();
+      const t = list.find(x => x.id === id);
+      if (t) fn(t);
+      Timers.set(list);
+      timerTick();
+    },
+    remove(id) {
+      Timers.set(Timers.all().filter(t => t.id !== id));
+      timerTick();
+    },
+  };
+  const leftOf = (t, now) => (t.endsAt != null ? Math.ceil((t.endsAt - now) / 1000) : t.left);
+  function fmtClock(s) {
+    s = Math.max(0, Math.round(s));
+    const h = Math.floor(s / 3600);
+    const m = Math.floor((s % 3600) / 60);
+    const sec = s % 60;
+    return h ? `${h}:${pad(m)}:${pad(sec)}` : `${m}:${pad(sec)}`;
+  }
+
+  const baseTitle = document.title;
+  let tickHandle = null;
+  let ringHandle = null;
+  let audioCtx = null;
+  let wakeLock = null;
+  let wakePending = false;
+  let askedNotify = false;
+  let dock = null;
+  const dockRows = new Map();
+
+  function unlockAudio() {
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return;
+    try {
+      if (!audioCtx) audioCtx = new AC();
+      if (audioCtx.state === 'suspended') audioCtx.resume();
+    } catch (e) {
+      audioCtx = null;
+    }
+  }
+  function beep() {
+    if (!audioCtx || audioCtx.state !== 'running') return;
+    const t0 = audioCtx.currentTime + 0.02;
+    [0, 0.22, 0.44].forEach(off => {
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = 'sine';
+      osc.frequency.value = 880;
+      gain.gain.setValueAtTime(0.0001, t0 + off);
+      gain.gain.exponentialRampToValueAtTime(0.35, t0 + off + 0.02);
+      gain.gain.exponentialRampToValueAtTime(0.0001, t0 + off + 0.16);
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start(t0 + off);
+      osc.stop(t0 + off + 0.18);
+    });
+  }
+  function askNotify() {
+    if (askedNotify || !('Notification' in window) || Notification.permission !== 'default') return;
+    askedNotify = true;
+    try {
+      Notification.requestPermission();
+    } catch (e) {
+      // старые браузеры без промиса
+    }
+  }
+  function stopRinging() {
+    clearInterval(ringHandle);
+    ringHandle = null;
+    document.title = baseTitle;
+  }
+  function alarm(fired) {
+    const first = fired[0];
+    toast(`Готово: шаг ${first.step}, ${first.label}`);
+    document.title = `Готово · ${baseTitle}`;
+    if (document.hidden && 'Notification' in window && Notification.permission === 'granted') {
+      for (const t of fired) {
+        try {
+          new Notification(`Таймер: шаг ${t.step}`, { body: `${t.recipe}: ${t.label}`, tag: t.id });
+        } catch (e) {
+          // Chrome на Android показывает уведомления только через service worker
+        }
+      }
+    }
+    const ids = new Set(fired.map(t => t.id));
+    let rounds = 0;
+    clearInterval(ringHandle);
+    const ring = () => {
+      const still = Timers.all().some(t => t.done && ids.has(t.id));
+      if (!still || rounds++ >= 10) { stopRinging(); return; }
+      beep();
+      if (navigator.vibrate) navigator.vibrate([200, 100, 200]);
+    };
+    ring();
+    ringHandle = setInterval(ring, 2000);
+  }
+  async function holdScreen(on) {
+    if (!('wakeLock' in navigator)) return;
+    if (on && !wakeLock && !wakePending && document.visibilityState === 'visible') {
+      wakePending = true;
+      try {
+        wakeLock = await navigator.wakeLock.request('screen');
+        wakeLock.addEventListener('release', () => { wakeLock = null; });
+      } catch (e) {
+        wakeLock = null;
+      }
+      wakePending = false;
+    } else if (!on && wakeLock) {
+      const lock = wakeLock;
+      wakeLock = null;
+      lock.release().catch(() => {});
+    }
+  }
+
+  const Timer = {
+    start({ id, seconds, label, step, recipe, url }) {
+      unlockAudio();
+      askNotify();
+      const list = Timers.all().filter(t => t.id !== id);
+      list.push({ id, label, step, recipe, url, total: seconds, endsAt: Date.now() + seconds * 1000, left: null, done: false });
+      Timers.set(list);
+      timerTick();
+    },
+    toggle(id) {
+      unlockAudio();
+      Timers.update(id, t => {
+        if (t.done) return;
+        if (t.endsAt != null) {
+          t.left = Math.max(1, leftOf(t, Date.now()));
+          t.endsAt = null;
+        } else {
+          t.endsAt = Date.now() + t.left * 1000;
+          t.left = null;
+        }
+      });
+    },
+    addMinute(id) {
+      unlockAudio();
+      Timers.update(id, t => {
+        if (t.done) {
+          t.done = false;
+          t.doneAt = null;
+          t.endsAt = Date.now() + 60000;
+          t.left = null;
+        } else if (t.endsAt != null) t.endsAt += 60000;
+        else t.left += 60;
+      });
+    },
+  };
+
+  function renderChips(list, now) {
+    const byId = new Map(list.map(t => [t.id, t]));
+    for (const chip of $$('[data-timer]')) {
+      const t = byId.get(chip.dataset.timer);
+      const state = !t ? '' : t.done ? 'done' : t.endsAt == null ? 'paused' : 'running';
+      chip.classList.toggle('running', state === 'running');
+      chip.classList.toggle('paused', state === 'paused');
+      chip.classList.toggle('done', state === 'done');
+      const left = !t ? '' : t.done ? 'готово' : fmtClock(leftOf(t, now));
+      const span = $('.tc-left', chip);
+      if (span.textContent !== left) span.textContent = left;
+      chip.setAttribute('aria-label', !t ? `Запустить таймер: ${chip.dataset.label}`
+        : t.done ? 'Таймер сработал, выключить'
+          : state === 'paused' ? `Пауза, осталось ${left}, продолжить` : `Осталось ${left}, поставить на паузу`);
+    }
+  }
+
+  function renderDock(list, now) {
+    if (!dock) {
+      if (!list.length) return;
+      dock = el('section', { class: 'timer-dock', 'aria-label': 'Таймеры' });
+      document.body.append(dock);
+    }
+    const sorted = list.slice().sort((a, b) => (Number(!!b.done) - Number(!!a.done)) || (leftOf(a, now) - leftOf(b, now)));
+    const seen = new Set();
+    sorted.forEach((t, i) => {
+      seen.add(t.id);
+      let row = dockRows.get(t.id);
+      if (!row) {
+        row = el('div', { class: 'td-row' },
+          el('a', { class: 'td-what', href: `${t.url}#step-${t.step}`, text: `Шаг ${t.step} · ${t.recipe}` }),
+          el('span', { class: 'td-time' }),
+          el('button', { type: 'button', class: 'td-plus', 'aria-label': 'Добавить минуту', onclick: () => Timer.addMinute(t.id) }, '+1'),
+          el('button', { type: 'button', class: 'td-toggle', onclick: () => Timer.toggle(t.id) }),
+          el('button', { type: 'button', class: 'td-stop', onclick: () => Timers.remove(t.id) }));
+        dockRows.set(t.id, row);
+      }
+      const state = t.done ? 'done' : t.endsAt == null ? 'paused' : 'running';
+      if (row.className !== `td-row ${state}`) row.className = `td-row ${state}`;
+      const time = t.done ? `+${fmtClock((now - (t.doneAt || now)) / 1000)}` : fmtClock(leftOf(t, now));
+      const timeEl = $('.td-time', row);
+      if (timeEl.textContent !== time) timeEl.textContent = time;
+      const tog = $('.td-toggle', row);
+      tog.hidden = !!t.done;
+      tog.textContent = state === 'paused' ? 'пуск' : 'пауза';
+      const stop = $('.td-stop', row);
+      stop.textContent = t.done ? 'стоп' : '×';
+      stop.setAttribute('aria-label', t.done ? 'Выключить сигнал' : 'Убрать таймер');
+      if (dock.children[i] !== row) dock.insertBefore(row, dock.children[i] || null);
+    });
+    for (const [id, row] of dockRows) {
+      if (!seen.has(id)) { row.remove(); dockRows.delete(id); }
+    }
+    document.body.classList.toggle('has-timers', list.length > 0);
+    document.body.style.setProperty('--dock-h', `${list.length ? dock.offsetHeight : 0}px`);
+  }
+
+  function timerTick() {
+    const now = Date.now();
+    let list = Timers.all();
+    const fired = [];
+    let changed = false;
+    for (const t of list) {
+      if (!t.done && t.endsAt != null && t.endsAt <= now) {
+        t.done = true;
+        t.doneAt = t.endsAt;
+        changed = true;
+        if (now - t.endsAt < 10 * 60 * 1000) fired.push(t);
+      }
+    }
+    const kept = list.filter(t => !(t.done && now - (t.doneAt || now) > 6 * 3600 * 1000));
+    if (kept.length !== list.length) { list = kept; changed = true; }
+    if (changed) Timers.set(list);
+
+    renderChips(list, now);
+    renderDock(list, now);
+    if (fired.length) alarm(fired);
+    else if (ringHandle && !list.some(t => t.done)) stopRinging();
+
+    holdScreen(list.some(t => !t.done && t.endsAt != null));
+    if (list.length && !tickHandle) tickHandle = setInterval(timerTick, 500);
+    if (!list.length && tickHandle) { clearInterval(tickHandle); tickHandle = null; }
+  }
+
   // ---------------------------------------------------------------- старт
   const PAGES = { home: pageHome, recipe: pageRecipe, plan: pagePlan, shop: pageShop, add: pageAdd };
   updateBadge();
-  window.addEventListener('storage', e => { if (e.key === KEYS.shop) updateBadge(); });
+  timerTick();
+  window.addEventListener('storage', e => {
+    if (e.key === KEYS.shop) updateBadge();
+    if (e.key === KEYS.timers) timerTick();
+  });
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) timerTick(); });
+  // звук после перезагрузки страницы разблокируется первым касанием
+  document.addEventListener('pointerdown', () => { if (Timers.all().length) unlockAudio(); }, { passive: true });
   const start = PAGES[document.body.dataset.page];
   if (start) {
     Promise.resolve().then(start).catch(err => {
