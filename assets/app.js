@@ -430,11 +430,20 @@
   }
 
   // ---------------------------------------------------------------- план
-  async function pagePlan() {
+  function pagePlan() {
     let start = weekStart(today());
     const imported = takeImport();
-    const recipes = await getRecipes();
-    const bySlug = Object.fromEntries(recipes.map(r => [r.slug, r]));
+    // неделя рисуется сразу из localStorage, ссылки на рецепты появляются после загрузки индекса
+    let recipes = [];
+    let bySlug = {};
+    let loaded = false;
+    const ready = getRecipes().then(list => {
+      recipes = list;
+      bySlug = Object.fromEntries(list.map(r => [r.slug, r]));
+      loaded = true;
+      render();
+      return list;
+    });
 
     if (imported && imported.plan && typeof imported.plan === 'object') {
       const incoming = [];
@@ -481,7 +490,7 @@
                 el('div', { class: 'entry-main' },
                   el('span', { class: 'meal', text: e.meal }),
                   r ? el('a', { href: `${r.url}?s=${e.servings}`, text: r.title })
-                    : el('span', { class: 'missing', title: 'Рецепт не найден', text: e.title }),
+                    : el('span', { class: loaded ? 'missing' : null, title: loaded ? 'Рецепт не найден' : null, text: e.title }),
                   el('span', { class: 'muted', text: `${e.servings} порц.` })),
                 el('button', {
                   type: 'button', class: 'icon-btn', 'aria-label': `Убрать «${e.title}»`,
@@ -492,6 +501,7 @@
           el('button', {
             type: 'button', class: 'btn quiet small', 'aria-label': `Добавить блюдо: ${DAYS_FULL[i].toLowerCase()}, ${d.getDate()} ${MONTHS[d.getMonth()]}`,
             onclick: async () => {
+              await ready;
               if (!recipes.length) return toast('Сначала добавь рецепты');
               const res = await planDialog({ recipes, date: d });
               if (!res) return;
@@ -506,7 +516,8 @@
     $('#next').addEventListener('click', () => { start = addDays(start, 7); render(); });
     $('#this-week').addEventListener('click', () => { start = weekStart(today()); render(); });
 
-    $('#week-shop').addEventListener('click', () => {
+    $('#week-shop').addEventListener('click', async () => {
+      await ready;
       const plan = Plan.all();
       const list = [];
       let dishes = 0;
