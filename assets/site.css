@@ -68,6 +68,7 @@ a:hover { color: var(--accent); text-decoration-color: currentColor; }
 .label { font: 500 12px/1.3 var(--sans); letter-spacing: .09em; text-transform: uppercase; color: var(--ink-2); font-variant-numeric: lining-nums; }
 .muted { color: var(--ink-2); }
 .hint { margin-top: var(--s3); font: 400 14px/1.5 var(--sans); color: var(--ink-2); }
+.hint[data-timer-hint] { margin: 0 0 var(--s3); }
 .warn { font: 500 14px/1.5 var(--sans); color: var(--accent); }
 .lead { max-width: 34em; font-style: italic; font-size: clamp(1.15rem, 1rem + .6vw, 1.4rem); line-height: 1.45; color: var(--ink-2); }
 .num { font-family: var(--sans); font-variant-numeric: lining-nums tabular-nums; }
